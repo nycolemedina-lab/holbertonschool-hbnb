@@ -1,29 +1,20 @@
-#!/usr/bin/python3
-"""BaseModel module defining common attributes and lifecycle methods."""
-import uuid
-from datetime import datetime, timezone
+from app.models.base_model import BaseModel
 
 
-class BaseModel:
-    """Base class for all HBnB domain entities."""
+class Amenity(BaseModel):
+    def __init__(self, name):
+        super().__init__()
+        self.name = self._validate_name(name)
 
-    def __init__(self):
-        self.id = str(uuid.uuid4())
-        now = datetime.now(timezone.utc)
-        self.created_at = now
-        self.updated_at = now
+    @staticmethod
+    def _validate_name(name):
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Amenity name is required and cannot be empty.")
+        if len(name.strip()) > 50:
+            raise ValueError("Amenity name must be 50 characters or fewer.")
+        return name.strip()
 
-    def save(self):
-        """Update the updated_at timestamp whenever the object is modified."""
-        self.updated_at = datetime.now(timezone.utc)
-
-    def update(self, data: dict):
-        """Update attributes from a dictionary and refresh updated_at."""
-        if not isinstance(data, dict):
-            raise TypeError("data must be a dictionary.")
-
-        protected = {"id", "created_at", "updated_at"}
-        for key, value in data.items():
-            if key not in protected and hasattr(self, key):
-                setattr(self, key, value)
-        self.save()
+    def update(self, data):
+        if "name" in data:
+            data["name"] = self._validate_name(data["name"])
+        super().update(data)

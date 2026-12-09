@@ -1,4 +1,11 @@
+#!/usr/bin/python3
+"""Facade layer coordinating persistence and domain models for HBnB."""
 from app.persistence.repository import InMemoryRepository
+from app.models.user import User
+from app.models.amenity import Amenity
+from app.models.place import Place
+from app.models.review import Review
+
 
 class HBnBFacade:
     def __init__(self):
@@ -7,74 +14,160 @@ class HBnBFacade:
         self.review_repo = InMemoryRepository()
         self.amenity_repo = InMemoryRepository()
 
-    # Placeholder method for creating a user
+    # --- User ---
     def create_user(self, user_data):
         user = User(**user_data)
         self.user_repo.add(user)
         return user
 
-    # Placeholder method for fetching a place by ID
-    def get_place(self, place_id):
+    def get_user(self, user_id):
         return self.user_repo.get(user_id)
 
     def get_user_by_email(self, email):
         return self.user_repo.get_by_attribute('email', email)
 
-    #amenity
+    def get_all_users(self):
+        return self.user_repo.get_all()
+
+    def update_user(self, user_id, user_data):
+        user = self.user_repo.get(user_id)
+        if not user:
+            return None
+        user.update(user_data)
+        return user
+
+    # --- Amenity ---
     def create_amenity(self, amenity_data):
-        # Placeholder for logic to create an amenity
-        pass
+        amenity = Amenity(**amenity_data)
+        self.amenity_repo.add(amenity)
+        return amenity
 
     def get_amenity(self, amenity_id):
-        # Placeholder for logic to retrieve an amenity by ID
-        pass
+        return self.amenity_repo.get(amenity_id)
 
     def get_all_amenities(self):
-        # Placeholder for logic to retrieve all amenities
-        pass
+        return self.amenity_repo.get_all()
 
     def update_amenity(self, amenity_id, amenity_data):
-        # Placeholder for logic to update an amenity
-        pass
+        amenity = self.amenity_repo.get(amenity_id)
+        if not amenity:
+            return None
+        amenity.update(amenity_data)
+        return amenity
 
-    #place
+    # --- Place ---
     def create_place(self, place_data):
-        # Placeholder for logic to create a place, including validation for price, latitude, and longitude
-        pass
+        data = dict(place_data)
+        owner_id = data.pop('owner_id', None)
+        amenity_ids = data.pop('amenities', [])
+
+        owner = self.user_repo.get(owner_id)
+        if not owner:
+            raise ValueError("Invalid owner_id: User not found.")
+
+        amenities = []
+        for amenity_id in amenity_ids:
+            amenity = self.amenity_repo.get(amenity_id)
+            if not amenity:
+                raise ValueError(f"Invalid amenity ID: {amenity_id} not found.")
+            amenities.append(amenity)
+
+        place = Place(
+            title=data.get('title'),
+            description=data.get('description', ''),
+            price=data.get('price'),
+            latitude=data.get('latitude'),
+            longitude=data.get('longitude'),
+            owner=owner,
+        )
+        for amenity in amenities:
+            place.add_amenity(amenity)
+
+        self.place_repo.add(place)
+        return place
 
     def get_place(self, place_id):
-        # Placeholder for logic to retrieve a place by ID, including associated owner and amenities
-        pass
+        return self.place_repo.get(place_id)
 
     def get_all_places(self):
-        # Placeholder for logic to retrieve all places
-        pass
+        return self.place_repo.get_all()
 
     def update_place(self, place_id, place_data):
-        # Placeholder for logic to update a place
-        pass
+        place = self.place_repo.get(place_id)
+        if not place:
+            return None
 
-    #review
+        data = dict(place_data)
+        if 'owner_id' in data:
+            owner = self.user_repo.get(data.pop('owner_id'))
+            if not owner:
+                raise ValueError("Invalid owner_id: User not found.")
+            place.owner = owner
+
+        if 'amenities' in data:
+            amenity_ids = data.pop('amenities')
+            new_amenities = []
+            for amenity_id in amenity_ids:
+                amenity = self.amenity_repo.get(amenity_id)
+                if not amenity:
+                    raise ValueError(f"Invalid amenity ID: {amenity_id} not found.")
+                new_amenities.append(amenity)
+            place.amenities = []
+            for amenity in new_amenities:
+                place.add_amenity(amenity)
+
+        place.update(data)
+        return place
+
+    # --- Review ---
     def create_review(self, review_data):
-        # Placeholder for logic to create a review, including validation for user_id, place_id, and rating
-        pass
+        user = self.user_repo.get(review_data.get('user_id'))
+        if not user:
+            raise ValueError("Invalid user_id: User not found.")
+
+        place = self.place_repo.get(review_data.get('place_id'))
+        if not place:
+            raise ValueError("Invalid place_id: Place not found.")
+
+        review = Review(
+            text=review_data.get('text'),
+            rating=review_data.get('rating'),
+            place=place,
+            user=user,
+        )
+        self.review_repo.add(review)
+        return review
 
     def get_review(self, review_id):
-        # Placeholder for logic to retrieve a review by ID
-        pass
+        return self.review_repo.get(review_id)
 
     def get_all_reviews(self):
-        # Placeholder for logic to retrieve all reviews
-        pass
+        return self.review_repo.get_all()
 
     def get_reviews_by_place(self, place_id):
-        # Placeholder for logic to retrieve all reviews for a specific place
-        pass
+        place = self.place_repo.get(place_id)
+        if not place:
+            return None
+        return place.reviews
 
     def update_review(self, review_id, review_data):
-        # Placeholder for logic to update a review
-        pass
+        review = self.review_repo.get(review_id)
+        if not review:
+            return None
+
+        data = dict(review_data)
+        data.pop('user_id', None)
+        data.pop('place_id', None)
+        review.update(data)
+        return review
 
     def delete_review(self, review_id):
-        # Placeholder for logic to delete a review
-        pass
+        review = self.review_repo.get(review_id)
+        if not review:
+            return False
+        if review in review.place.reviews:
+            review.place.reviews.remove(review)
+        if review in review.user.reviews:
+            review.user.reviews.remove(review)
+        self.review_repo.delete(review_id)
+        return True
