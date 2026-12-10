@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+"""Amenity model module."""
 from app.models.base_model import BaseModel
 
 
