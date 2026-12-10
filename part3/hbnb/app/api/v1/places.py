@@ -1,5 +1,7 @@
 #!/usr/bin/python3
+"""Place API endpoints module."""
 from flask_restx import Namespace, Resource, fields
+from flask_jwt_extended import jwt_required, get_jwt_identity
 from app.services import facade
 
 api = Namespace('places', description='Place operations')
@@ -32,23 +34,29 @@ place_model = api.model('Place', {
     'price': fields.Float(required=True, description='Price per night'),
     'latitude': fields.Float(required=True, description='Latitude of the place'),
     'longitude': fields.Float(required=True, description='Longitude of the place'),
-    'owner_id': fields.String(required=True, description='ID of the owner'),
-    'amenities': fields.List(fields.String, required=True, description="List of amenities ID's"),
+    'owner_id': fields.String(required=False, description='ID of the owner'),
+    'amenities': fields.List(fields.String, required=False, description="List of amenities ID's"),
     'reviews': fields.List(fields.Nested(review_model), description='List of reviews')
 })
 
 
 @api.route('/')
 class PlaceList(Resource):
+    @jwt_required()
     @api.expect(place_model, validate=True)
     @api.response(201, 'Place successfully created')
     @api.response(400, 'Invalid input data')
+    @api.response(401, 'Missing or invalid token')
     def post(self):
         """Register a new place"""
-        place_data = api.payload
+        current_user = get_jwt_identity()
+        place_data = dict(api.payload)
+        place_data['owner_id'] = current_user
+        place_data.setdefault('amenities', [])
+
         try:
             new_place = facade.create_place(place_data)
-        except (ValueError, KeyError) as e:
+        except (ValueError, KeyError, TypeError) as e:
             return {'error': str(e)}, 400
 
         return {
@@ -114,20 +122,28 @@ class PlaceResource(Resource):
             ]
         }, 200
 
+    @jwt_required()
     @api.expect(place_model)
     @api.response(200, 'Place updated successfully')
+    @api.response(403, 'Unauthorized action')
     @api.response(404, 'Place not found')
     @api.response(400, 'Invalid input data')
     def put(self, place_id):
         """Update a place's information"""
-        place_data = api.payload
+        current_user = get_jwt_identity()
         place = facade.get_place(place_id)
         if not place:
             return {'error': 'Place not found'}, 404
 
+        if str(place.owner.id) != current_user:
+            return {'error': 'Unauthorized action'}, 403
+
+        place_data = dict(api.payload)
+        place_data.pop('owner_id', None)
+
         try:
             facade.update_place(place_id, place_data)
-        except (ValueError, KeyError) as e:
+        except (ValueError, KeyError, TypeError) as e:
             return {'error': str(e)}, 400
 
         return {'message': 'Place updated successfully'}, 200

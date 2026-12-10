@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """User API endpoints module."""
 from flask_restx import Namespace, Resource, fields
+from flask_jwt_extended import jwt_required, get_jwt_identity
 from app.services import facade
 
 api = Namespace('users', description='User operations')
@@ -11,6 +12,11 @@ user_model = api.model('User', {
     'last_name': fields.String(required=True, description='Last name of the user'),
     'email': fields.String(required=True, description='Email of the user'),
     'password': fields.String(required=True, description='Password of the user')
+})
+
+user_update_model = api.model('UserUpdate', {
+    'first_name': fields.String(description='First name of the user'),
+    'last_name': fields.String(description='Last name of the user')
 })
 
 
@@ -38,7 +44,6 @@ class UserList(Resource):
         except (ValueError, TypeError) as e:
             return {'error': str(e)}, 400
 
-
     @api.response(200, 'List of users retrieved successfully')
     def get(self):
         """Retrieve a list of all users (excluding passwords)"""
@@ -52,6 +57,7 @@ class UserList(Resource):
             }
             for user in users
         ], 200
+
 
 @api.route('/<user_id>')
 class UserResource(Resource):
@@ -68,3 +74,34 @@ class UserResource(Resource):
             'last_name': user.last_name,
             'email': user.email
         }, 200
+
+    @jwt_required()
+    @api.expect(user_update_model)
+    @api.response(200, 'User updated successfully')
+    @api.response(400, 'You cannot modify email or password.')
+    @api.response(403, 'Unauthorized action')
+    @api.response(404, 'User not found')
+    def put(self, user_id):
+        """Modify user information (excluding email and password)"""
+        current_user = get_jwt_identity()
+        if str(user_id) != current_user:
+            return {'error': 'Unauthorized action'}, 403
+
+        user_data = dict(api.payload)
+        if 'email' in user_data or 'password' in user_data:
+            return {'error': 'You cannot modify email or password.'}, 400
+
+        user = facade.get_user(user_id)
+        if not user:
+            return {'error': 'User not found'}, 404
+
+        try:
+            updated_user = facade.update_user(user_id, user_data)
+            return {
+                'id': updated_user.id,
+                'first_name': updated_user.first_name,
+                'last_name': updated_user.last_name,
+                'email': updated_user.email
+            }, 200
+        except (ValueError, TypeError) as e:
+            return {'error': str(e)}, 400
