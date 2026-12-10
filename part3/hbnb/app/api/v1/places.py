@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Place API endpoints module."""
 from flask_restx import Namespace, Resource, fields
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.services import facade
 
 api = Namespace('places', description='Place operations')
@@ -131,15 +131,18 @@ class PlaceResource(Resource):
     def put(self, place_id):
         """Update a place's information"""
         current_user = get_jwt_identity()
+        is_admin = get_jwt().get('is_admin', False)
+
         place = facade.get_place(place_id)
         if not place:
             return {'error': 'Place not found'}, 404
 
-        if str(place.owner.id) != current_user:
+        if not is_admin and str(place.owner.id) != current_user:
             return {'error': 'Unauthorized action'}, 403
 
         place_data = dict(api.payload)
-        place_data.pop('owner_id', None)
+        if not is_admin:
+            place_data.pop('owner_id', None)
 
         try:
             facade.update_place(place_id, place_data)

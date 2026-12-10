@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Review API endpoints module."""
 from flask_restx import Namespace, Resource, fields
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.services import facade
 
 api = Namespace('reviews', description='Review operations')
@@ -95,11 +95,13 @@ class ReviewResource(Resource):
     def put(self, review_id):
         """Update a review's information"""
         current_user = get_jwt_identity()
+        is_admin = get_jwt().get('is_admin', False)
+
         review = facade.get_review(review_id)
         if not review:
             return {'error': 'Review not found'}, 404
 
-        if str(review.user.id) != current_user:
+        if not is_admin and str(review.user.id) != current_user:
             return {'error': 'Unauthorized action'}, 403
 
         review_data = dict(api.payload)
@@ -119,11 +121,13 @@ class ReviewResource(Resource):
     def delete(self, review_id):
         """Delete a review"""
         current_user = get_jwt_identity()
+        is_admin = get_jwt().get('is_admin', False)
+
         review = facade.get_review(review_id)
         if not review:
             return {'error': 'Review not found'}, 404
 
-        if str(review.user.id) != current_user:
+        if not is_admin and str(review.user.id) != current_user:
             return {'error': 'Unauthorized action'}, 403
 
         facade.delete_review(review_id)
