@@ -19,13 +19,13 @@ class Place(BaseModel):
     price = db.Column(db.Float, nullable=False)
     latitude = db.Column(db.Float, nullable=False)
     longitude = db.Column(db.Float, nullable=False)
-    owner_id = db.Column(db.String(36), db.ForeignKey('users.id'), nullable=False)
+    user_id = db.Column(db.String(36), db.ForeignKey('users.id'), nullable=False)
 
     owner = db.relationship('User', back_populates='places')
     reviews = db.relationship('Review', back_populates='place', lazy=True, cascade='all, delete-orphan')
     amenities = db.relationship('Amenity', secondary=place_amenity, lazy='subquery', back_populates='places')
 
-    def __init__(self, title, price, latitude, longitude, description=""):
+    def __init__(self, title, price, latitude, longitude, owner=None, user_id=None, description=""):
         super().__init__()
         self.title = title
         self.description = description
@@ -34,8 +34,8 @@ class Place(BaseModel):
         self.longitude = longitude
         if owner is not None:
             self.owner = owner
-        elif owner_id is not None:
-            self.owner_id = owner_id
+        elif user_id is not None:
+            self.user_id = user_id
 
     @validates('title')
     def validate_title(self, key, value):

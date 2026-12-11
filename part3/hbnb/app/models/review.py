@@ -17,7 +17,7 @@ class Review(BaseModel):
     place = db.relationship('Place', back_populates='reviews')
     user = db.relationship('User', back_populates='reviews')
 
-    def __init__(self, text, rating):
+    def __init__(self, text, rating, place=None, user=None, place_id=None, user_id=None):
         super().__init__()
         self.text = text
         self.rating = rating
