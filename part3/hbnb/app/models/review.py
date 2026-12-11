@@ -11,11 +11,24 @@ class Review(BaseModel):
 
     text = db.Column(db.String(1000), nullable=False)
     rating = db.Column(db.Integer, nullable=False)
+    place_id = db.Column(db.String(36), db.ForeignKey('places.id'), nullable=False)
+    user_id = db.Column(db.String(36), db.ForeignKey('users.id'), nullable=False)
+
+    place = db.relationship('Place', back_populates='reviews')
+    user = db.relationship('User', back_populates='reviews')
 
     def __init__(self, text, rating):
         super().__init__()
         self.text = text
         self.rating = rating
+        if place is not None:
+            self.place = place
+        elif place_id is not None:
+            self.place_id = place_id
+        if user is not None:
+            self.user = user
+        elif user_id is not None:
+            self.user_id = user_id
 
     @validates('text')
     def validate_text(self, key, value):

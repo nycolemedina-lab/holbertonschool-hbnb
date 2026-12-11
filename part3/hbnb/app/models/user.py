@@ -19,8 +19,8 @@ class User(BaseModel):
     is_admin = db.Column(db.Boolean, default=False)
 
     # Relationships (uncomment or keep once Place and Review are mapped to SQLAlchemy)
-    # places = db.relationship('Place', backref='owner', lazy=True, cascade='all, delete-orphan')
-    # reviews = db.relationship('Review', backref='user', lazy=True, cascade='all, delete-orphan')
+    places = db.relationship('Place', backref='owner', lazy=True, cascade='all, delete-orphan')
+    reviews = db.relationship('Review', backref='user', lazy=True, cascade='all, delete-orphan')
 
     def __init__(self, first_name: str, last_name: str, email: str, password: str, is_admin: bool = False):
         super().__init__()

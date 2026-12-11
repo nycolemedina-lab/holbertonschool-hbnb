@@ -4,6 +4,11 @@ from sqlalchemy.orm import validates
 from app import db
 from app.models.base_model import BaseModel
 
+place_amenity = db.Table(
+    'place_amenity',
+    db.Column('place_id', db.String(36), db.ForeignKey('places.id'), primary_key=True),
+    db.Column('amenity_id', db.String(36), db.ForeignKey('amenities.id'), primary_key=True)
+)
 
 class Place(BaseModel):
     """Represents an HBnB place mapped to the 'places' table."""
@@ -14,6 +19,11 @@ class Place(BaseModel):
     price = db.Column(db.Float, nullable=False)
     latitude = db.Column(db.Float, nullable=False)
     longitude = db.Column(db.Float, nullable=False)
+    owner_id = db.Column(db.String(36), db.ForeignKey('users.id'), nullable=False)
+
+    owner = db.relationship('User', back_populates='places')
+    reviews = db.relationship('Review', back_populates='place', lazy=True, cascade='all, delete-orphan')
+    amenities = db.relationship('Amenity', secondary=place_amenity, lazy='subquery', back_populates='places')
 
     def __init__(self, title, price, latitude, longitude, description=""):
         super().__init__()
@@ -22,6 +32,10 @@ class Place(BaseModel):
         self.price = price
         self.latitude = latitude
         self.longitude = longitude
+        if owner is not None:
+            self.owner = owner
+        elif owner_id is not None:
+            self.owner_id = owner_id
 
     @validates('title')
     def validate_title(self, key, value):
@@ -46,3 +60,8 @@ class Place(BaseModel):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not (-180.0 <= float(value) <= 180.0):
             raise ValueError("longitude must be between -180.0 and 180.0.")
         return float(value)
+
+    def add_amenity(self, amenity):
+        """Associate an Amenity with this place."""
+        if amenity not in self.amenities:
+            self.amenities.append(amenity)
