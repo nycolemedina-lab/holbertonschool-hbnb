@@ -1,43 +1,45 @@
-erDiagram
-    USER {
-        char(36) id PK "UUIDv4"
-        varchar(255) first_name
-        varchar(255) last_name
-        varchar(255) email UK "Unique"
-        varchar(255) password "Bcrypt hash"
-        boolean is_admin "Default FALSE"
-    }
+# HBnB — Part 3: Authentication & Database Integration
 
-    PLACE {
-        char(36) id PK "UUIDv4"
-        varchar(255) title
-        text description
-        decimal(10_2) price
-        float latitude
-        float longitude
-        char(36) owner_id FK "References USER(id)"
-    }
+HBnB Part 3 evolves the RESTful API from in-memory storage into a persistent, authenticated backend powered by **Flask-JWT-Extended**, **Flask-Bcrypt**, and **SQLAlchemy** (SQLite for development, MySQL-ready for production).
 
-    REVIEW {
-        char(36) id PK "UUIDv4"
-        text text
-        int rating "1 to 5"
-        char(36) user_id FK "References USER(id)"
-        char(36) place_id FK "References PLACE(id)"
-    }
+---
 
-    AMENITY {
-        char(36) id PK "UUIDv4"
-        varchar(255) name UK "Unique"
-    }
+## Project Structure
 
-    PLACE_AMENITY {
-        char(36) place_id PK, FK "References PLACE(id)"
-        char(36) amenity_id PK, FK "References AMENITY(id)"
-    }
+```text
+part3/hbnb/
+├── app/
+│   ├── __init__.py              # Application factory, DB, Bcrypt & JWT initialization
+│   ├── api/
+│   │   └── v1/
+│   │       ├── __init__.py      # API blueprint & namespace registration
+│   │       ├── auth.py          # JWT login & token verification endpoints
+│   │       ├── users.py         # User CRUD & admin role enforcement
+│   │       ├── places.py        # Place CRUD, owner checks & amenity linking
+│   │       ├── reviews.py       # Review CRUD, ownership & duplicate rules
+│   │       └── amenities.py     # Amenity CRUD (admin-restricted writes)
+│   ├── models/
+│   │   ├── base_model.py        # Base SQLAlchemy model (UUID PK, timestamps)
+│   │   ├── user.py              # User model with bcrypt password hashing
+│   │   ├── place.py             # Place model & place_amenity association
+│   │   ├── review.py            # Review model with rating validation
+│   │   └── amenity.py           # Amenity model
+│   ├── persistence/
+│   │   ├── repository.py        # Abstract Repository & SQLAlchemyRepository
+│   │   ├── user_repository.py   # User-specific queries (get_user_by_email)
+│   │   ├── place_repository.py  # Place-specific persistence
+│   │   ├── review_repository.py # Review-specific persistence
+│   │   └── amenity_repository.py# Amenity-specific persistence
+│   └── services/
+│       └── facade.py            # Facade coordinating API, models & repositories
+├── config.py                    # Development & production configuration classes
+├── run.py                       # Application entry point
+├── schema.sql                   # Raw SQL DDL script for table creation
+├── seed.sql                     # Initial admin user & default amenities seed
+├── test_crud.sql                # SQL CRUD & constraint verification script
+└── README.md
 
-    USER ||--o{ PLACE : "owns (owner_id)"
-    USER ||--o{ REVIEW : "writes (user_id)"
-    PLACE ||--o{ REVIEW : "receives (place_id)"
-    PLACE ||--o{ PLACE_AMENITY : "has"
-    AMENITY ||--o{ PLACE_AMENITY : "included in"
+---
+
+## Authors
+* **Nycole Medina** — Holberton School HBnB Project (Part 3)
