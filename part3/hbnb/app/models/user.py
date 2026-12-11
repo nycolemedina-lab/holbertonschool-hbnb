@@ -1,64 +1,58 @@
 #!/usr/bin/python3
 """User model module."""
 import re
+from sqlalchemy.orm import validates
 from app.models.base_model import BaseModel
-from app import bcrypt
+from app import db, bcrypt
 
 
 class User(BaseModel):
-    """Represents an HBnB user."""
+    """Represents an HBnB user mapped to the 'users' table."""
+    __tablename__ = 'users'
 
     EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-    def __init__(self, first_name: str, last_name: str, email: str,password: str, is_admin: bool = False):
+    first_name = db.Column(db.String(50), nullable=False)
+    last_name = db.Column(db.String(50), nullable=False)
+    email = db.Column(db.String(120), nullable=False, unique=True)
+    password = db.Column(db.String(128), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False)
+
+    # Relationships (uncomment or keep once Place and Review are mapped to SQLAlchemy)
+    # places = db.relationship('Place', backref='owner', lazy=True, cascade='all, delete-orphan')
+    # reviews = db.relationship('Review', backref='user', lazy=True, cascade='all, delete-orphan')
+
+    def __init__(self, first_name: str, last_name: str, email: str, password: str, is_admin: bool = False):
         super().__init__()
         self.first_name = first_name
         self.last_name = last_name
         self.email = email
         self.hash_password(password)
         self.is_admin = is_admin
-        self.places = []   # User "1" -- "0..*" Place : owns
-        self.reviews = []  # User "1" -- "0..*" Review : writes
 
-    @property
-    def first_name(self) -> str:
-        return self._first_name
-
-    @first_name.setter
-    def first_name(self, value: str):
+    @validates('first_name')
+    def validate_first_name(self, key, value):
         if not isinstance(value, str) or not value.strip() or len(value.strip()) > 50:
             raise ValueError("first_name is required and must be at most 50 characters.")
-        self._first_name = value.strip()
+        return value.strip()
 
-    @property
-    def last_name(self) -> str:
-        return self._last_name
-
-    @last_name.setter
-    def last_name(self, value: str):
+    @validates('last_name')
+    def validate_last_name(self, key, value):
         if not isinstance(value, str) or not value.strip() or len(value.strip()) > 50:
             raise ValueError("last_name is required and must be at most 50 characters.")
-        self._last_name = value.strip()
+        return value.strip()
 
-    @property
-    def email(self) -> str:
-        return self._email
-
-    @email.setter
-    def email(self, value: str):
+    @validates('email')
+    def validate_email(self, key, value):
         if not isinstance(value, str) or not self.EMAIL_REGEX.match(value.strip()):
             raise ValueError("Invalid email format.")
-        self._email = value.strip().lower()
+        return value.strip().lower()
 
-    @property
-    def is_admin(self) -> bool:
-        return self._is_admin
-
-    @is_admin.setter
-    def is_admin(self, value: bool):
+    @validates('is_admin')
+    def validate_is_admin(self, key, value):
         if not isinstance(value, bool):
             raise ValueError("is_admin must be a boolean.")
-        self._is_admin = value
+        return value
 
     def hash_password(self, password: str):
         """Hashes the password before storing it."""
@@ -76,13 +70,3 @@ class User(BaseModel):
         if "password" in data:
             self.hash_password(data.pop("password"))
         super().update(data)
-
-    def add_place(self, place):
-        """Associate a Place owned by this user."""
-        if place not in self.places:
-            self.places.append(place)
-
-    def add_review(self, review):
-        """Associate a Review written by this user."""
-        if review not in self.reviews:
-            self.reviews.append(review)
