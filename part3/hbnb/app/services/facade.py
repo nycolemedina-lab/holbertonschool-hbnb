@@ -2,6 +2,9 @@
 """Facade layer coordinating persistence and domain models for HBnB."""
 from app.persistence.repository import SQLAlchemyRepository
 from app.persistence.user_repository import UserRepository
+from app.persistence.place_repository import PlaceRepository
+from app.persistence.review_repository import ReviewRepository
+from app.persistence.amenity_repository import AmenityRepository
 from app.models.user import User
 from app.models.amenity import Amenity
 from app.models.place import Place
@@ -11,9 +14,9 @@ from app.models.review import Review
 class HBnBFacade:
     def __init__(self):
         self.user_repo = UserRepository()
-        self.place_repo = SQLAlchemyRepository(Place)
-        self.review_repo = SQLAlchemyRepository(Review)
-        self.amenity_repo = SQLAlchemyRepository(Amenity)
+        self.place_repo = PlaceRepository()
+        self.review_repo = ReviewRepository()
+        self.amenity_repo = AmenityRepository()
 
     # --- User ---
     def create_user(self, user_data):
@@ -81,10 +84,12 @@ class HBnBFacade:
             longitude=data.get('longitude'),
             owner=owner,
         )
-        for amenity in amenities:
-            place.add_amenity(amenity)
-
         self.place_repo.add(place)
+
+        # Transient attributes for API response until relationships are mapped
+        place.owner = owner
+        place.amenities = amenities
+        place.reviews = []
         return place
 
     def get_place(self, place_id):
@@ -133,10 +138,12 @@ class HBnBFacade:
         review = Review(
             text=review_data.get('text'),
             rating=review_data.get('rating'),
-            place=place,
-            user=user,
         )
         self.review_repo.add(review)
+
+        # Transient attributes for API response until relationships are mapped
+        review.user = user
+        review.place = place
         return review
 
     def get_review(self, review_id):
@@ -149,7 +156,7 @@ class HBnBFacade:
         place = self.place_repo.get(place_id)
         if not place:
             return None
-        return place.reviews
+        return getattr(place, 'reviews', [])
 
     def update_review(self, review_id, review_data):
         review = self.review_repo.get(review_id)
@@ -166,9 +173,5 @@ class HBnBFacade:
         review = self.review_repo.get(review_id)
         if not review:
             return False
-        if review in review.place.reviews:
-            review.place.reviews.remove(review)
-        if review in review.user.reviews:
-            review.user.reviews.remove(review)
         self.review_repo.delete(review_id)
         return True
