@@ -17,18 +17,28 @@
             <a href="login.html" id="login-link" class="login-button">Login</a>
         </nav>
     </header>
+
     <main>
-        <!-- Add something to idfentify the place you're reviewing -->
-        <form id="review-form">
-            <h2>Add a Review</h2>
-            <label for="review">Your Review:</label>
-            <textarea id="review" name="review" required></textarea>
-            <label for="rating">Rating:</label>
-            <select id="rating" name="rating" required>
-                <!-- Options for rating -->
-            </select>
-            <button type="submit">Submit Review</button>
-        </form>
+        <section class="add-review">
+            <h1 id="place-name">Reviewing: Beautiful Beach House</h1>
+            <form id="review-form" class="form">
+                <h2>Add a Review</h2>
+                <label for="review">Your Review:</label>
+                <textarea id="review" name="review" required></textarea>
+
+                <label for="rating">Rating:</label>
+                <select id="rating" name="rating" required>
+                    <option value="">Select a rating</option>
+                    <option value="5">5 Stars</option>
+                    <option value="4">4 Stars</option>
+                    <option value="3">3 Stars</option>
+                    <option value="2">2 Stars</option>
+                    <option value="1">1 Star</option>
+                </select>
+
+                <button type="submit">Submit Review</button>
+            </form>
+        </section>
     </main>
 
     <footer>

@@ -18,25 +18,37 @@
         </nav>
     </header>
     <main>
-        <section id="places-list">
-           <div class="place-card">
-               <h3>Beautiful Beach House</h3>
-               <p>Price per night: $150</p>
-               <a href="place.html" class="details-button">View Details</a>
-           </div>
+        <h1>Available Places</h1>
+
+        <div id="filter">
+            <label for="price-filter">Max Price:</label>
+            <select id="price-filter">
+                <option value="all">All</option>
+                <option value="10">10</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select>
+        </div>
+
+        <div id="places-list">
+            <div class="place-card">
+                <h2>Beautiful Beach House</h2>
+                <p>Price per night: $150</p>
+                <a href="place.html" class="details-button">View Details</a>
+            </div>
 
             <div class="place-card">
-                <h3>Cozy Mountain Cabin</h3>
+                <h2>Cozy Mountain Cabin</h2>
                 <p>Price per night: $100</p>
                 <a href="place.html" class="details-button">View Details</a>
             </div>
 
             <div class="place-card">
-                <h3>Modern City Apartment</h3>
+                <h2>Modern City Apartment</h2>
                 <p>Price per night: $200</p>
                 <a href="place.html" class="details-button">View Details</a>
             </div>
-        </section>
+        </div>
     </main>
 
     <footer>
