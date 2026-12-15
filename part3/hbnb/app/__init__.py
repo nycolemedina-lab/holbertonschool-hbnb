@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Application factory for HBnB."""
 from flask import Flask
+from flask_cors import CORS
 from flask_restx import Api
 from flask_bcrypt import Bcrypt
 from flask_jwt_extended import JWTManager
@@ -14,6 +15,8 @@ db = SQLAlchemy()
 def create_app(config_class="config.DevelopmentConfig"):
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    CORS(app)
 
     bcrypt.init_app(app)
     jwt.init_app(app)
