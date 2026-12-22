@@ -1,6 +1,4 @@
 
----
-
 ### Part 3 — `README.md`
 
 ```markdown
