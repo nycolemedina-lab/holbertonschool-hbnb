@@ -1,7 +1,3 @@
-
-### Part 3 — `README.md`
-
-```markdown
 # HBnB — Part 3: Authentication, Authorization & Database Integration
 
 ## Overview
